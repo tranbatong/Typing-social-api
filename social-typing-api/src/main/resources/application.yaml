@@ -1,0 +1,25 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api/social-typing
+
+spring:
+  application:
+    name: social-typing-api
+  datasource:
+    url: jdbc:mysql://localhost:3306/social_typing_db
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+jwt:
+  signerKey: "z8F3s9A1kV6mP2xR7yB4qL0wE5tC8nJ3hG6fD1vS5jM9pX2bU4cZ7rK0aN5wE8tY"
+  valid-duration: 30
+  refreshable-duration: 120
