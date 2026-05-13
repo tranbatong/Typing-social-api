@@ -21,7 +21,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-    private final String[] PUBLIC_ENDPOINT = {"/auth","/users","/auth/introspect"};
+    private final String[] PUBLIC_ENDPOINT = {"/auth","/users","/auth/introspect","/auth/refresh"};
 
     @Value("${jwt.signerKey}")
     private String signerKey;
@@ -65,7 +65,8 @@ public class SecurityConfig {
         return NimbusJwtDecoder
                 .withSecretKey(secretKeySpec)
                 .macAlgorithm(MacAlgorithm.HS512)
-                .build();
+                .build(); 
+            // update thêm phần xác thực token nào là access, refresh
     }
     
     @Bean

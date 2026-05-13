@@ -11,6 +11,7 @@ import com.nimbusds.jose.JOSEException;
 
 import SocialTyping.com.social_typing_api.auth.dto.request.AuthenticationRequest;
 import SocialTyping.com.social_typing_api.auth.dto.request.IntrospectRequest;
+import SocialTyping.com.social_typing_api.auth.dto.request.RefreshRequest;
 import SocialTyping.com.social_typing_api.auth.dto.response.AuthenticationResponse;
 import SocialTyping.com.social_typing_api.auth.dto.response.IntrospectResponse;
 import SocialTyping.com.social_typing_api.auth.service.AuthenticationService;
@@ -40,6 +41,14 @@ public class AuthenticationController {
         return ApiResponse.<IntrospectResponse>builder()
                 .code(1000)
                 .result(authenticationService.introspect(request))
+                .build();
+    }
+
+    @PostMapping("/refresh")
+    ApiResponse<AuthenticationResponse> refresh(@RequestBody RefreshRequest request) throws ParseException, JOSEException{
+        return ApiResponse.<AuthenticationResponse>builder()
+                .code(1000)
+                .result(authenticationService.refreshToken(request))
                 .build();
     }
 }

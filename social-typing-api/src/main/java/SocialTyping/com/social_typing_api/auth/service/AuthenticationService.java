@@ -25,6 +25,7 @@ import com.nimbusds.jwt.SignedJWT;
 
 import SocialTyping.com.social_typing_api.auth.dto.request.AuthenticationRequest;
 import SocialTyping.com.social_typing_api.auth.dto.request.IntrospectRequest;
+import SocialTyping.com.social_typing_api.auth.dto.request.RefreshRequest;
 import SocialTyping.com.social_typing_api.auth.dto.response.AuthenticationResponse;
 import SocialTyping.com.social_typing_api.auth.dto.response.IntrospectResponse;
 import SocialTyping.com.social_typing_api.auth.repository.InvalidatedRepository;
@@ -67,10 +68,12 @@ public class AuthenticationService {
         }
 
         String token = generateToken(user);
+        String refreshToken = generateRefreshToken(user);
 
         return AuthenticationResponse.builder()
                 .isAuthenticated(authenticated)
                 .accessToken(token)
+                .refreshToken(refreshToken)
             .build();
     }
 
@@ -86,6 +89,7 @@ public class AuthenticationService {
                 ))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
+                .claim("type", "access")
                 .build();
         Payload payload = new Payload(jwtClaimsSet.toJSONObject());
 
@@ -139,6 +143,82 @@ public class AuthenticationService {
         }
         if (invalidatedRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID())) {
             throw new AppException((Errorcode.INVALID_TOKEN));
+        }
+
+        return signedJWT;
+    }
+
+    public AuthenticationResponse refreshToken(RefreshRequest request) throws ParseException, JOSEException {
+        String token = request.getRefreshToken();
+
+        SignedJWT signedJWT = verifyRefreshToken(token);
+
+        String userId = signedJWT.getJWTClaimsSet().getSubject();
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(Errorcode.USER_NOT_FOUND));
+
+    
+        // String jit = signedJWT.getJWTClaimsSet().getJWTID();
+        // Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
+        // InvalidatedToken invalidatedToken = InvalidatedToken.builder()
+        //         .id(jit)
+        //         .expiryTime(expiryTime)
+        //         .build();
+        // invalidatedRepository.save(invalidatedToken);
+
+
+        String newAccessToken = generateToken(user);
+        String newRefreshToken = generateRefreshToken(user);
+
+        return AuthenticationResponse.builder()
+                .isAuthenticated(true)
+                .accessToken(newAccessToken)
+                .refreshToken(newRefreshToken)
+                .build();
+    }
+
+    private String generateRefreshToken(User user){
+        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
+
+        JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
+                .subject(user.getId())
+                .issuer("tranbatong")
+                .issueTime(new Date())
+                .expirationTime(new Date(
+                    Instant.now().plus(REFRESHABLE_DURATION, ChronoUnit.MINUTES).toEpochMilli()
+                ))
+                .jwtID(UUID.randomUUID().toString())
+                .claim("type", "refresh")
+                .build();
+        
+        Payload payload = new Payload(jwtClaimsSet.toJSONObject());
+        JWSObject jwsObject = new JWSObject(header, payload);
+
+        try {
+            jwsObject.sign(new MACSigner(SIGNER_KEY.getBytes()));
+            return jwsObject.serialize();
+        } catch (JOSEException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public SignedJWT verifyRefreshToken( String token) throws JOSEException, ParseException{
+        JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
+        SignedJWT signedJWT = SignedJWT.parse(token);
+
+        boolean verified = signedJWT.verify(verifier);
+        if (!verified) {
+            throw new AppException(Errorcode.INVALID_TOKEN);
+        }
+
+        Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
+        if (!(expiryTime.after(new Date()))) {
+            throw new AppException(Errorcode.INVALID_TOKEN);
+        }
+
+        if (invalidatedRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID())) {
+            throw new AppException(Errorcode.INVALID_TOKEN);
         }
 
         return signedJWT;

@@ -21,5 +21,5 @@ spring:
         dialect: org.hibernate.dialect.MySQLDialect
 jwt:
   signerKey: "z8F3s9A1kV6mP2xR7yB4qL0wE5tC8nJ3hG6fD1vS5jM9pX2bU4cZ7rK0aN5wE8tY"
-  valid-duration: 30
-  refreshable-duration: 120
+  valid-duration: 1
+  refreshable-duration: 10
